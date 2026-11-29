@@ -1,11 +1,127 @@
-<!--
-  FILE:  fronted/login.html
-  OWNER: Member 1 (Team Lead: GitHub setup + backend core + login)
-  GOES HERE:
-    The sign-in / create-account page.
-    Needs: tabs (#auth-tabs), messages (#auth-ok, #auth-error), the sign-in form (#login-form: username, password),
-    the sign-up form (#register-form: full name, email, username, password, confirm), the animated character, and .auth-card.
-    Loads css/style.css, css/login.css, js/api.js, js/login.js.
-  
-  This file is empty on purpose. Write it as part of your task, on your own branch.
--->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in - Library Management System</title>
+    <!-- the intro animation plays once per browser tab; later visits show the form straight away -->
+    <script>
+        try { if (sessionStorage.getItem('introSeen')) document.documentElement.classList.add('no-intro'); } catch (e) {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/login.css">
+</head>
+<body class="auth-body">
+<div class="scene">
+    <div class="stage">
+        <div class="actor" aria-hidden="true">
+            <svg class="char" viewBox="0 0 300 400" width="300" height="400" role="presentation">
+                <g class="lean">
+                    <ellipse cx="115" cy="376" rx="78" ry="9" fill="rgba(15,20,90,.28)"/>
+                    <g class="case-floor">
+                        <path d="M180 334 v-9 a11 11 0 0 1 22 0 v9" fill="none" stroke="#4d2413" stroke-width="4"/>
+                        <rect x="168" y="332" width="46" height="34" rx="6" fill="#8a4425"/>
+                        <rect x="168" y="348" width="46" height="3" fill="#6d3419"/>
+                        <rect x="187" y="344" width="8" height="7" rx="2" fill="#e8c26a"/>
+                    </g>
+                    <g class="squat">
+                        <!-- legs -->
+                        <g class="leg leg-back">
+                            <rect x="82" y="226" width="20" height="124" rx="9" fill="#2b2f4a"/>
+                            <rect x="79" y="346" width="32" height="18" rx="8" fill="#f4f4f8"/>
+                            <rect x="79" y="358" width="32" height="6" rx="3" fill="#cfd2e6"/>
+                        </g>
+                        <g class="leg leg-front">
+                            <rect x="100" y="226" width="20" height="124" rx="9" fill="#232743"/>
+                            <rect x="98" y="346" width="34" height="18" rx="8" fill="#ffffff"/>
+                            <rect x="98" y="358" width="34" height="6" rx="3" fill="#cfd2e6"/>
+                        </g>
+                        <g class="torso">
+                            <!-- back arm -->
+                            <g class="arm arm-a">
+                                <rect x="65" y="136" width="18" height="84" rx="9" fill="#2f8a41"/>
+                                <circle cx="74" cy="224" r="9" fill="#f0b48f"/>
+                            </g>
+                            <!-- body -->
+                            <rect x="66" y="126" width="68" height="112" rx="24" fill="#3da34e"/>
+                            <rect x="82" y="198" width="36" height="22" rx="8" fill="#349045"/>
+                            <path d="M84 128 Q100 148 116 128" fill="#2f8a41"/>
+                            <line x1="94" y1="138" x2="94" y2="162" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+                            <line x1="106" y1="138" x2="106" y2="162" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+
+                            <!-- head -->
+                            <rect x="92" y="108" width="16" height="24" rx="6" fill="#e3a07b"/>
+                            <circle cx="74" cy="90" r="6" fill="#e3a07b"/>
+                            <ellipse cx="100" cy="88" rx="27" ry="29" fill="#f0b48f"/>
+                            <path d="M73 86 C70 58 92 50 108 54 C126 58 132 76 127 90 C122 76 110 69 97 71 C86 73 77 79 73 86Z" fill="#3b2416"/>
+                            <g class="eyes">
+                                <circle cx="92" cy="90" r="2.8" fill="#2a1a12"/>
+                                <circle cx="111" cy="90" r="2.8" fill="#2a1a12"/>
+                            </g>
+                            <path d="M93 103 Q101 110 110 103" fill="none" stroke="#a5583c" stroke-width="2.4" stroke-linecap="round"/>
+                            <path d="M101 93 q4 8 0 9" fill="none" stroke="#d9946d" stroke-width="2" stroke-linecap="round"/>
+
+                            <!-- front arm: carries the briefcase, then waves -->
+                            <g class="arm arm-b">
+                                <g class="wave">
+                                    <rect x="117" y="136" width="18" height="84" rx="9" fill="#3da34e"/>
+                                    <g class="case-hand">
+                                        <path d="M115 238 v-9 a11 11 0 0 1 22 0 v9" fill="none" stroke="#4d2413" stroke-width="4"/>
+                                        <rect x="104" y="236" width="44" height="34" rx="6" fill="#8a4425"/>
+                                        <rect x="104" y="252" width="44" height="3" fill="#6d3419"/>
+                                        <rect x="122" y="248" width="8" height="7" rx="2" fill="#e8c26a"/>
+                                    </g>
+                                    <circle cx="126" cy="224" r="9" fill="#f0b48f"/>
+                                </g>
+                            </g>
+                        </g>
+                    </g>
+                </g>
+            </svg>
+        </div>
+        <main class="auth-card">
+            <div class="brand auth-brand">
+                <span class="brand-mark" aria-hidden="true"></span>
+                <span class="brand-name">Library<br>Management System</span>
+            </div>
+            <div class="tabs auth-tabs" id="auth-tabs">
+                <button type="button" data-tab="login" class="is-active">Sign in</button>
+                <button type="button" data-tab="register">Create account</button>
+            </div>
+            <p class="form-ok" id="auth-ok" hidden></p>
+            <p class="form-error" id="auth-error" hidden></p>
+            <form id="login-form" novalidate>
+                <div class="form-grid">
+                    <div class="field icon-user"><label for="login-username">Username</label>
+                        <input id="login-username" name="username" autocomplete="username"></div>
+                    <div class="field icon-lock"><label for="login-password">Password</label>
+                        <input id="login-password" name="password" type="password" autocomplete="current-password"></div>
+                </div>
+                <button type="submit" class="btn btn-primary auth-submit">Sign in</button>
+            </form>
+
+            <form id="register-form" novalidate hidden>
+                <div class="form-grid">
+                    <div class="field icon-user"><label for="reg-name">Full name</label>
+                        <input id="reg-name" name="fullName" autocomplete="name"></div>
+                    <div class="field icon-mail"><label for="reg-email">Email (optional)</label>
+                        <input id="reg-email" name="email" type="email" autocomplete="email"></div>
+                    <div class="field icon-user"><label for="reg-username">Username</label>
+                        <input id="reg-username" name="username" autocomplete="username" placeholder="3-20 letters, numbers or _"></div>
+                    <div class="field icon-lock"><label for="reg-password">Password</label>
+                        <input id="reg-password" name="password" type="password" autocomplete="new-password" placeholder="At least 6 characters"></div>
+                    <div class="field icon-lock"><label for="reg-confirm">Confirm password</label>
+                        <input id="reg-confirm" type="password" autocomplete="new-password"></div>
+                </div>
+                <button type="submit" class="btn btn-primary auth-submit">Create account</button>
+            </form>
+        </main>
+    </div>
+</div>
+<script src="js/api.js"></script>
+<script src="js/login.js"></script>
+</body>
+</html>
