@@ -1,0 +1,39 @@
+name: Build and Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Compile backend
+        run: |
+          mkdir -p backend/out
+          javac -d backend/out $(find backend/src -name "*.java")
+
+      - name: Run tests
+        run: |
+          java -cp backend/out tests.ServiceTests
+          java -cp backend/out tests.AuthTests
+
+      - name: Smoke test (start the server, check login and permissions)
+        run: |
+          java -cp backend/out Main &
+          sleep 4
+          curl --fail http://localhost:8080/login.html > /dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/books)" = "401"
+          curl --fail -c admin.txt -d "username=admin&password=admin123" http://localhost:8080/api/auth/login
+          curl --fail -b admin.txt http://localhost:8080/api/stats
+          curl --fail -d "fullName=Test+User&username=tester&password=secret123" http://localhost:8080/api/auth/register
+          curl --fail -c user.txt -d "username=tester&password=secret123" http://localhost:8080/api/auth/login
+          curl --fail -b user.txt http://localhost:8080/api/books
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b user.txt http://localhost:8080/api/stats)" = "403"
