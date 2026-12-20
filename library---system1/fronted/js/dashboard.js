@@ -17,7 +17,7 @@ const DashboardView = {
             ['Book titles', stats.titles, `${stats.copies} copies in total`],
             ['Available now', stats.available, 'copies on the shelf'],
             ['On loan', stats.activeLoans, 'books out with members'],
-            ['Returned', stats.returnedLoans, 'books brought back'],
+            ['Returned', stats.returnedLoans, 'loans completed'],
             ['Overdue', stats.overdue, stats.overdue ? 'need to be returned' : 'nothing late'],
             ['Members', stats.members, 'registered readers'],
         ].map(([label, value, note], i) => `
