@@ -1,6 +1,18 @@
-// FILE:  backend/src/service/ApiException.java
-// OWNER: Member 1 (Team Lead: GitHub setup + backend core + login)
-// GOES HERE:
-//   An error with an HTTP status (400, 401, 403, 404) that is shown to the user.
-//
-// This file is empty on purpose. Write it as part of your task, on your own branch.
+package service;
+
+/** An error that should be shown to the user, with the HTTP status to send. */
+public class ApiException extends RuntimeException {
+    private final int status;
+
+    public ApiException(int status, String message) {
+        super(message);
+        this.status = status;
+    }
+
+    public int getStatus() { return status; }
+
+    public static ApiException badRequest(String message) { return new ApiException(400, message); }
+    public static ApiException notFound(String message) { return new ApiException(404, message); }
+    public static ApiException unauthorized(String message) { return new ApiException(401, message); }
+    public static ApiException forbidden(String message) { return new ApiException(403, message); }
+}
