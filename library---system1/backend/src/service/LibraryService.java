@@ -162,6 +162,7 @@ public class LibraryService {
         s.put("available", copies - active);
         s.put("members", members.findAll().size());
         s.put("activeLoans", active);
+        s.put("returnedLoans", (int) allLoans.stream().filter(Loan::isReturned).count());
         s.put("overdue", (int) allLoans.stream().filter(Loan::isOverdue).count());
         return s;
     }
