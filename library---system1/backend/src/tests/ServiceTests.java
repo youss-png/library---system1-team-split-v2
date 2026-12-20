@@ -16,6 +16,7 @@ import service.LibraryService;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 
 /**
  * Simple tests with no external libraries. Run this class; it exits with code 1 if anything fails,
@@ -36,6 +37,7 @@ public class ServiceTests {
         run("cannot delete a book that is borrowed", ServiceTests::deleteBorrowedBook);
         run("cannot reduce copies below the number borrowed", ServiceTests::reduceCopiesBelowBorrowed);
         run("search finds books by title, author and category", ServiceTests::searchWorks);
+        run("dashboard statistics count active and returned loans", ServiceTests::dashboardStatsCountReturnedLoans);
         run("data is still there after restarting the program", ServiceTests::dataPersists);
 
         System.out.println();
@@ -127,6 +129,25 @@ public class ServiceTests {
         check(s.searchBooks("tolkien").size() == 1, "search by author");
         check(s.searchBooks("programming").size() == 1, "search by category");
         check(s.searchBooks("").size() == 2, "empty search returns everything");
+    }
+
+    static void dashboardStatsCountReturnedLoans() throws Exception {
+        LibraryService s = newService(tempDir());
+        int book = s.addBook("Stats Book", "Author", "Cat", 2000, 3).getId();
+        int member1 = s.addMember("Member One", "", "").getId();
+        int member2 = s.addMember("Member Two", "", "").getId();
+
+        int returnedLoan = s.borrow(book, member1, 7).getId();
+        s.borrow(book, member2, 7);
+        s.returnBook(returnedLoan);
+
+        Map<String, Integer> stats = s.stats();
+        check(stats.get("titles") == 1, "one book title should be counted");
+        check(stats.get("copies") == 3, "all physical copies should be counted");
+        check(stats.get("available") == 2, "returned copies should be available again");
+        check(stats.get("members") == 2, "both members should be counted");
+        check(stats.get("activeLoans") == 1, "only the unreturned loan should be active");
+        check(stats.get("returnedLoans") == 1, "the returned loan should be counted");
     }
 
     static void dataPersists() throws Exception {
