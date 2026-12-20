@@ -1,75 +1,101 @@
 # Library Management System
 
-A small library app: manage books, members and loans. The backend is plain Java (no Spring Boot, no database)
-and the frontend is HTML, CSS and JavaScript.
+A small library app for managing books, members and loans. The frontend is HTML, CSS and JavaScript; the backend is a Java 17 HTTP server. The backend currently stores data in TSV files (it does not use a database).
+
+## Important: where this application runs
+
+**GitHub Pages only hosts static files. It does not run this Java backend.** The full application (login, books, members, loans and dashboard) must be run with the Java server, either locally or on a Java-capable hosting service.
+
+The live Pages site, when enabled, is only a static preview. It is not the working authenticated application.
 
 ## Accounts and login
-- **Admin:** exactly one account. Username `admin`, first password `admin123` (created automatically the first time the program runs).
-  Change it right after your first login with "Change password", or set the `LIBRARY_ADMIN_PASSWORD` environment variable before the first run.
-- **Users:** anyone can press "Create account" on the login page, then sign in with it whenever they want. A new account is always a regular user, and it also creates a library member for that person.
-- What each role can do:
 
-| | Admin | User |
+- **Admin:** one account is created automatically on the first run. Username: `admin`.
+- Set `LIBRARY_ADMIN_PASSWORD` before the first run to choose a secure initial admin password. If it is not set, the development default is `admin123`; change it immediately after the first login.
+- **Users:** anyone can create a regular account from the login page. Registration also creates the linked library member.
+- Passwords are stored as salted PBKDF2 hashes in `backend/data/users.tsv`, not as plain text. Sessions are held in memory, so restarting the server signs everyone out while keeping account data.
+
+| Capability | Admin | Regular user |
 |---|---|---|
-| Dashboard and Members pages | yes | no |
-| Add / edit / delete books | yes | no |
-| See and search books | yes | yes |
-| Borrow a book | for any member | for themselves |
-| See loans | all loans | only their own |
-| Return a book | any loan | only their own |
+| Dashboard and members | Yes | No |
+| Add, edit and delete books | Yes | No |
+| Browse and search books | Yes | Yes |
+| Borrow books | For any member | For themselves |
+| View loans | All loans | Their own loans |
+| Return books | Any loan | Their own loans |
 
-- Passwords are saved as salted hashes in `backend/data/users.tsv`, never as plain text. Logging in uses a session cookie, so restarting the server logs everyone out (accounts are kept).
+## Run locally
 
-## Features
-- Books: add, edit, delete, search by title / author / category, see how many copies are available
-- Members: add, edit, delete, see how many books each member has
-- Loans: lend a book, mark it returned, filter by On loan / Overdue / Returned
-- Dashboard with live numbers
-- Data is saved to `backend/data/*.tsv`, so it is still there after you close and reopen the program
+Requirements: JDK 17 or newer.
 
-## Run it
-1. Open the project in IntelliJ IDEA (JDK 17 or newer).
+1. Open the `library---system1` directory in IntelliJ IDEA.
 2. Run `backend/src/Main.java`.
-3. Open http://localhost:8080 in your browser and sign in (or create an account).
+3. Open [http://localhost:8080](http://localhost:8080).
 
-Or from the terminal, in the project root:
+Or run from the repository root:
 
-```
+```bash
+cd library---system1
 mkdir -p backend/out
 javac -d backend/out $(find backend/src -name "*.java")
 java -cp backend/out Main
 ```
 
-## Project structure
-```
-backend/src
-  Main.java                  starts everything
-  model/                     Book, Member, Loan, User
-  repository/                reads/writes the data files
-  service/                   business rules (LibraryService) and accounts/login (AuthService)
-  server/                    HTTP server, REST API, static files
-  util/                      JSON and file helpers
-fronted/
-  login.html                 sign in / create account
-  index.html                 the app (after login)
-  css/style.css
-  js/                        api.js, ui.js and one file per page
-.github/workflows/build.yml  GitHub Actions: compile + smoke test
+To choose the first admin password on macOS/Linux:
+
+```bash
+LIBRARY_ADMIN_PASSWORD='use-a-long-unique-password' java -cp backend/out Main
 ```
 
+On Windows PowerShell:
+
+```powershell
+$env:LIBRARY_ADMIN_PASSWORD = "use-a-long-unique-password"
+java -cp backend/out Main
+```
+
+The server uses port `8080`. Make sure that port is free before starting it.
+
+## Project structure
+
+```text
+library---system1/
+  backend/src/       Java models, repositories, services, HTTP API and tests
+  fronted/           HTML, CSS and JavaScript frontend
+  scripts/           GitHub setup helper
+  .github/workflows/ CI workflow
+```
+
+Runtime data is written to `backend/data/*.tsv` and is intentionally excluded from Git.
+
+## Features
+
+- Books: add, edit, delete, search by title, author or category, and view availability.
+- Members: add, edit, delete and view active-loan counts.
+- Loans: lend and return books; filter active, overdue and returned loans.
+- Dashboard: book, copy, member and loan statistics.
+
 ## REST API
-Everything except `/api/auth/login` and `/api/auth/register` needs a login. Admin-only routes answer 403 to normal users.
+
+All endpoints except registration and login require a session. Admin-only routes return HTTP 403 to regular users.
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | /api/auth/register | create a user account |
-| POST | /api/auth/login, /logout | sign in / out |
-| GET | /api/auth/me | who is logged in |
-| POST | /api/auth/password | change own password |
-| GET | /api/stats | dashboard numbers |
-| GET / POST | /api/books | list (`?q=` to search) / add |
-| PUT / DELETE | /api/books/{id} | edit / delete |
-| GET / POST | /api/members | list / add |
-| PUT / DELETE | /api/members/{id} | edit / delete |
-| GET / POST | /api/loans | list / lend a book |
-| POST | /api/loans/{id}/return | mark returned |
+| POST | `/api/auth/register` | Create a regular account |
+| POST | `/api/auth/login` | Sign in |
+| POST | `/api/auth/logout` | Sign out |
+| GET | `/api/auth/me` | Current user |
+| POST | `/api/auth/password` | Change password |
+| GET | `/api/stats` | Dashboard statistics (admin) |
+| GET / POST | `/api/books` | List/search books / add book (admin for writes) |
+| PUT / DELETE | `/api/books/{id}` | Update / delete book (admin) |
+| GET / POST | `/api/members` | List / add members (admin) |
+| PUT / DELETE | `/api/members/{id}` | Update / delete member (admin) |
+| GET / POST | `/api/loans` | List / borrow loans |
+| POST | `/api/loans/{id}/return` | Return a loan |
+
+## GitHub Actions
+
+The Build and Test workflow compiles the Java backend, runs `ServiceTests` and `AuthTests`, then starts the server and checks the login page, authenticated routes and user/admin permissions.
+
+This workflow is a CI check. It does not deploy or run the Java server on GitHub Pages.
