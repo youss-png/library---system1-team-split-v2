@@ -5,10 +5,12 @@ on:
     branches: [main]
     paths:
       - "library---system1/**"
+      - "docs/**"
       - ".github/workflows/**"
   pull_request:
     paths:
       - "library---system1/**"
+      - "docs/**"
       - ".github/workflows/**"
 
 permissions:
@@ -70,3 +72,24 @@ jobs:
           curl --fail --cookie-jar user.txt --data "username=tester&password=secret123" http://localhost:8080/api/auth/login >/dev/null
           curl --fail --cookie user.txt http://localhost:8080/api/books >/dev/null
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie user.txt http://localhost:8080/api/stats)" = "403"
+
+  frontend-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check docs/ and library---system1/fronted/ are in sync
+        run: diff -ru library---system1/fronted docs
+
+      - name: Syntax check frontend JavaScript files
+        run: |
+          for f in docs/js/*.js library---system1/fronted/js/*.js; do
+            node --check "$f"
+          done
+
+      - name: Run LocalAPI E2E tests
+        run: node library---system1/scripts/test-local-api.mjs

@@ -8,6 +8,9 @@
 
 package tests;
 
+import model.Book;
+import model.Loan;
+import model.Member;
 import repository.BookRepository;
 import repository.LoanRepository;
 import repository.MemberRepository;
@@ -16,6 +19,7 @@ import service.LibraryService;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.Map;
 
 /**
@@ -28,12 +32,20 @@ public class ServiceTests {
 
     public static void main(String[] args) throws Exception {
         run("adding a book without a title is rejected", ServiceTests::emptyTitleRejected);
+        run("adding a book without an author is rejected", ServiceTests::emptyAuthorRejected);
+        run("adding a book with an invalid year is rejected", ServiceTests::invalidBookYearRejected);
         run("adding a book with 0 copies is rejected", ServiceTests::zeroCopiesRejected);
+        run("a book can be updated and deleted when not borrowed", ServiceTests::updateAndDeleteBook);
+        run("member CRUD validates name/email and persists changes", ServiceTests::memberCrudAndValidation);
+        run("cannot delete a member who has an active loan", ServiceTests::deleteMemberWithActiveLoan);
         run("a member can borrow and return a book", ServiceTests::borrowAndReturn);
+        run("cannot borrow nonexistent book or member", ServiceTests::borrowNonexistentEntities);
         run("cannot borrow when no copies are available", ServiceTests::noCopiesAvailable);
         run("a member cannot borrow more than 5 books", ServiceTests::memberLimit);
         run("loan period must be between 1 and 60 days", ServiceTests::invalidLoanPeriod);
         run("a loan cannot be returned twice", ServiceTests::returnTwice);
+        run("loans are scoped properly per member", ServiceTests::loansScopedPerMember);
+        run("overdue loans are detected and counted in stats", ServiceTests::overdueLoansDetectedAndCounted);
         run("cannot delete a book that is borrowed", ServiceTests::deleteBorrowedBook);
         run("cannot reduce copies below the number borrowed", ServiceTests::reduceCopiesBelowBorrowed);
         run("search finds books by title, author and category", ServiceTests::searchWorks);
@@ -52,9 +64,52 @@ public class ServiceTests {
         expectError(() -> s.addBook("  ", "Author", "Cat", 2000, 1), "Title is required");
     }
 
+    static void emptyAuthorRejected() throws Exception {
+        LibraryService s = newService(tempDir());
+        expectError(() -> s.addBook("Title", "  ", "Cat", 2000, 1), "Author is required");
+    }
+
+    static void invalidBookYearRejected() throws Exception {
+        LibraryService s = newService(tempDir());
+        expectError(() -> s.addBook("Title", "Author", "Cat", 999, 1), "valid publication year");
+        expectError(() -> s.addBook("Title", "Author", "Cat", LocalDate.now().getYear() + 5, 1), "valid publication year");
+    }
+
     static void zeroCopiesRejected() throws Exception {
         LibraryService s = newService(tempDir());
         expectError(() -> s.addBook("Title", "Author", "Cat", 2000, 0), "Copies must be between");
+    }
+
+    static void updateAndDeleteBook() throws Exception {
+        LibraryService s = newService(tempDir());
+        Book added = s.addBook("Old Title", "Author A", "Cat A", 2001, 2);
+        Book updated = s.updateBook(added.getId(), "New Title", "Author B", "Cat B", 2020, 4);
+        check(updated.getTitle().equals("New Title"), "title should be updated");
+        check(updated.getAuthor().equals("Author B"), "author should be updated");
+        check(updated.getCopies() == 4, "copies should be updated");
+        s.deleteBook(added.getId());
+        expectError(() -> s.getBook(added.getId()), "Book not found");
+    }
+
+    static void memberCrudAndValidation() throws Exception {
+        LibraryService s = newService(tempDir());
+        expectError(() -> s.addMember("  ", "a@example.com", "010"), "Name is required");
+        expectError(() -> s.addMember("Sara", "not-an-email", "010"), "valid email");
+        Member m = s.addMember("Sara", "sara@example.com", "0100");
+        Member updated = s.updateMember(m.getId(), "Sara Ali", "sara.ali@example.com", "0111");
+        check(updated.getName().equals("Sara Ali"), "member name should update");
+        check(updated.getEmail().equals("sara.ali@example.com"), "member email should update");
+        check(s.listMembers().size() == 1, "one member should exist");
+        s.deleteMember(m.getId());
+        check(s.listMembers().isEmpty(), "member list should be empty after delete");
+    }
+
+    static void deleteMemberWithActiveLoan() throws Exception {
+        LibraryService s = newService(tempDir());
+        int book = s.addBook("Book", "Author", "Cat", 2000, 1).getId();
+        int member = s.addMember("Omar", "omar@example.com", "").getId();
+        s.borrow(book, member, 7);
+        expectError(() -> s.deleteMember(member), "still has borrowed books");
     }
 
     static void borrowAndReturn() throws Exception {
@@ -65,6 +120,50 @@ public class ServiceTests {
         check(s.availableCopies(s.getBook(book)) == 0, "no copy should be left after borrowing");
         s.returnBook(loan);
         check(s.availableCopies(s.getBook(book)) == 1, "copy should be back after returning");
+    }
+
+    static void borrowNonexistentEntities() throws Exception {
+        LibraryService s = newService(tempDir());
+        int book = s.addBook("Title", "Author", "Cat", 2000, 1).getId();
+        int member = s.addMember("Sara", "", "").getId();
+        expectError(() -> s.borrow(999, member, 7), "Book not found");
+        expectError(() -> s.borrow(book, 999, 7), "Member not found");
+    }
+
+    static void loansScopedPerMember() throws Exception {
+        LibraryService s = newService(tempDir());
+        int book = s.addBook("Title", "Author", "Cat", 2000, 2).getId();
+        int m1 = s.addMember("M1", "", "").getId();
+        int m2 = s.addMember("M2", "", "").getId();
+        s.borrow(book, m1, 7);
+        s.borrow(book, m2, 7);
+        check(s.listLoans().size() == 2, "all loans should contain both entries");
+        check(s.listLoansForMember(m1).size() == 1, "m1 should only see own loan");
+        check(s.listLoansForMember(m2).size() == 1, "m2 should only see own loan");
+    }
+
+    static void overdueLoansDetectedAndCounted() throws Exception {
+        Path dir = tempDir();
+        BookRepository books = new BookRepository(dir.resolve("books.tsv"));
+        MemberRepository members = new MemberRepository(dir.resolve("members.tsv"));
+        LoanRepository loans = new LoanRepository(dir.resolve("loans.tsv"));
+        books.load(); members.load(); loans.load();
+        LibraryService s = new LibraryService(books, members, loans);
+
+        int bookId = s.addBook("Overdue Book", "Author", "Cat", 2000, 1).getId();
+        int memberId = s.addMember("Late Reader", "", "").getId();
+        Loan overdue = loans.save(new Loan(
+                loans.nextId(), bookId, memberId,
+                LocalDate.now().minusDays(20), LocalDate.now().minusDays(5), null));
+
+        check(overdue.isOverdue(), "loan past due date should be overdue");
+        check(overdue.getStatus().equals("overdue"), "status should be overdue");
+        check(s.stats().get("overdue") == 1, "dashboard stats should count overdue loan");
+
+        Loan returned = s.returnBook(overdue.getId());
+        check(!returned.isOverdue(), "returned loan should no longer be overdue");
+        check(returned.getStatus().equals("returned"), "status should be returned");
+        check(s.stats().get("overdue") == 0, "overdue count should drop to 0 after return");
     }
 
     static void noCopiesAvailable() throws Exception {
