@@ -36,7 +36,7 @@ The project supports two runtime modes:
 
 ### 1.4 References
 - [`documentation/TECHNICAL_DOCS.md`](./TECHNICAL_DOCS.md) — System architecture, storage schema, security, and API details.
-- [`documentation/UML_DIAGRAMS.md`](./UML_DIAGRAMS.md) — Use Case, Class, Sequence, Architecture, ER, and State diagrams.
+- [`documentation/UML_DIAGRAMS.md`](./UML_DIAGRAMS.md) — Use Case, Class, Architecture, ER, and State diagrams.
 - [`documentation/SCRUM_NOTES.md`](./SCRUM_NOTES.md) — Sprint summaries and Milestone tracking.
 - [`library---system1/README.md`](../library---system1/README.md) — Local setup and Java server instructions.
 

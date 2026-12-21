@@ -78,7 +78,7 @@ node library---system1/scripts/test-local-api.mjs
 |---|---|
 | [`documentation/SRS.md`](./documentation/SRS.md) | Exhaustive Software Requirements Specification (FR, BR, NFR, Traceability) |
 | [`documentation/TECHNICAL_DOCS.md`](./documentation/TECHNICAL_DOCS.md) | Architecture, TSV schema, security model, REST API reference, deployment |
-| [`documentation/UML_DIAGRAMS.md`](./documentation/UML_DIAGRAMS.md) | Use Case, Sequence (Login/Borrow/Return), Class, ER, Architecture, State diagrams (Mermaid) |
+| [`documentation/UML_DIAGRAMS.md`](./documentation/UML_DIAGRAMS.md) | Use Case, Class, ER, Architecture, State diagrams (Mermaid) |
 | [`documentation/SCRUM_NOTES.md`](./documentation/SCRUM_NOTES.md) | Milestones, Sprint summaries, backlog mapping, retrospective & action items |
 | [`library---system1/README.md`](./library---system1/README.md) | Application-specific setup and REST API summary |
 | [`library---system1/TEAM_SPLIT.md`](./library---system1/TEAM_SPLIT.md) | Module ownership and team responsibilities |

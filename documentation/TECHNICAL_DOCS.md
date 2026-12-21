@@ -34,7 +34,7 @@ The application uses a layered client-server architecture with zero external Jav
 ├── documentation/                 # Project engineering documentation
 │   ├── SRS.md                     # Software Requirements Specification
 │   ├── TECHNICAL_DOCS.md          # This file
-│   ├── UML_DIAGRAMS.md            # Use Case, Class, Sequence, Architecture, ER, State
+│   ├── UML_DIAGRAMS.md            # Use Case, Class, Architecture, ER, State
 │   └── SCRUM_NOTES.md             # Sprint & Milestone documentation
 ├── library---system1/
 │   ├── Dockerfile                 # Multi-stage JDK 17 build / JRE 17 runtime image

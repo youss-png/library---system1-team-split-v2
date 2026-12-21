@@ -55,107 +55,7 @@ flowchart LR
 
 ---
 
-## 2. Sequence Diagrams
-
-### 2.1 User / Admin Login (Username or Unique Email)
-
-```mermaid
-sequenceDiagram
-    actor Client as User / Browser
-    participant API as ApiHandler
-    participant Auth as AuthService
-    participant Users as UserRepository
-    participant Lib as LibraryService
-    participant Views as JsonViews
-
-    Client->>API: POST /api/auth/login (username, password)
-    API->>Auth: login(usernameOrEmail, password)
-    Auth->>Users: findByUsername(input)
-    alt Username not found and input contains "@"
-        Auth->>Lib: findMember(u.getMemberId())
-        Note over Auth,Lib: Finds unique non-admin user matching member email
-    end
-    Auth->>Auth: verify PBKDF2WithHmacSHA256 (MessageDigest.isEqual)
-    alt Invalid credentials
-        Auth-->>API: throw ApiException(401, "Wrong username or password")
-        API-->>Client: 401 {"error":"Wrong username or password"}
-    else Valid credentials
-        Auth->>Auth: generate 32-byte Base64URL token & store in sessions map
-        Auth-->>API: sessionToken
-        API->>Views: user(authenticatedUser, service)
-        Views-->>API: user JSON
-        API-->>Client: 200 Set-Cookie session=... + {user fields, token}
-    end
-```
-
-### 2.2 Borrow Book Flow
-
-```mermaid
-sequenceDiagram
-    actor Client as User / Admin Browser
-    participant API as ApiHandler
-    participant Auth as AuthService
-    participant Lib as LibraryService
-    participant Books as BookRepository
-    participant Members as MemberRepository
-    participant Loans as LoanRepository
-
-    Client->>API: POST /api/loans (bookId, memberId?, days) + Token/Cookie
-    API->>Auth: userForToken(token)
-    alt Not authenticated
-        API-->>Client: 401 {"error":"Please log in first"}
-    else Authenticated
-        Note over API: Admin uses requested memberId; USER is restricted to own memberId
-        API->>Lib: borrow(bookId, memberId, days)
-        Lib->>Books: findById(bookId)
-        Lib->>Members: findById(memberId)
-        Lib->>Lib: Validate days (1..60), availableCopies > 0, activeLoans < 5
-        alt Validation fails
-            Lib-->>API: throw ApiException(400/404)
-            API-->>Client: 400/404 {"error":"..."}
-        else Valid loan request
-            Lib->>Loans: save(new Loan(nextId, bookId, memberId, today, today+days, null))
-            Loans-->>Lib: saved Loan (persisted atomically to loans.tsv)
-            Lib-->>API: Loan
-            API-->>Client: 200 Loan JSON (status: "active")
-        end
-    end
-```
-
-### 2.3 Return Book Flow
-
-```mermaid
-sequenceDiagram
-    actor Client as User / Admin Browser
-    participant API as ApiHandler
-    participant Auth as AuthService
-    participant Lib as LibraryService
-    participant Loans as LoanRepository
-
-    Client->>API: POST /api/loans/{id}/return + Token/Cookie
-    API->>Auth: userForToken(token)
-    API->>Lib: findLoan(loanId)
-    alt Loan not found
-        API-->>Client: 404 {"error":"Loan not found"}
-    else Regular user returning another member's loan
-        API-->>Client: 403 {"error":"This isn't your loan"}
-    else Authorized
-        API->>Lib: returnBook(loanId)
-        alt Already returned
-            Lib-->>API: throw ApiException(400, "This book was already returned")
-            API-->>Client: 400 {"error":"This book was already returned"}
-        else Active or overdue loan
-            Lib->>Loans: setReturnDate(today) & save(loan)
-            Loans-->>Lib: updated Loan (persisted atomically to loans.tsv)
-            Lib-->>API: Loan
-            API-->>Client: 200 Loan JSON (status: "returned")
-        end
-    end
-```
-
----
-
-## 3. Class Diagram (Backend)
+## 2. Class Diagram (Backend)
 
 ```mermaid
 classDiagram
@@ -334,7 +234,7 @@ classDiagram
 
 ---
 
-## 4. Entity-Relationship (Data) Diagram
+## 3. Entity-Relationship (Data) Diagram
 
 ```mermaid
 erDiagram
@@ -378,7 +278,7 @@ erDiagram
 
 ---
 
-## 5. System Architecture & Deployment Diagram
+## 4. System Architecture & Deployment Diagram
 
 ```mermaid
 flowchart TB
@@ -412,7 +312,7 @@ flowchart TB
 
 ---
 
-## 6. Loan Lifecycle State Diagram
+## 5. Loan Lifecycle State Diagram
 
 ```mermaid
 stateDiagram-v2
