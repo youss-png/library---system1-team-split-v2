@@ -93,9 +93,16 @@
             </div>
             <p class="form-ok" id="auth-ok" hidden></p>
             <p class="form-error" id="auth-error" hidden></p>
+            <div class="api-config" id="api-config" hidden>
+                <p class="api-config-note" id="api-config-note"></p>
+                <div class="api-config-row">
+                    <input id="api-base-input" type="url" placeholder="http://localhost:8080" autocomplete="url" aria-label="Backend server URL">
+                    <button type="button" class="btn btn-small btn-ghost" id="api-base-save">Connect</button>
+                </div>
+            </div>
             <form id="login-form" novalidate>
                 <div class="form-grid">
-                    <div class="field icon-user"><label for="login-username">Username</label>
+                    <div class="field icon-user"><label for="login-username">Username or email</label>
                         <input id="login-username" name="username" autocomplete="username"></div>
                     <div class="field icon-lock"><label for="login-password">Password</label>
                         <input id="login-password" name="password" type="password" autocomplete="current-password"></div>

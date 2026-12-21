@@ -62,9 +62,13 @@ public class AuthService {
         return users.save(new User(users.nextId(), name, hash(password), User.Role.USER, member.getId()));
     }
 
-    /** Checks the password and returns a new session token. */
-    public synchronized String login(String username, String password) {
-        Optional<User> found = users.findByUsername(clean(username));
+    /** Checks the password and returns a new session token. Accepts username or unique member email. */
+    public synchronized String login(String usernameOrEmail, String password) {
+        String input = clean(usernameOrEmail);
+        Optional<User> found = users.findByUsername(input);
+        if (found.isEmpty() && input.contains("@")) {
+            found = findUniqueUserByEmail(input);
+        }
         if (found.isEmpty() || !verify(password, found.get().getPasswordHash())) {
             throw ApiException.unauthorized("Wrong username or password");
         }
@@ -73,6 +77,19 @@ public class AuthService {
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         sessions.put(token, found.get().getId());
         return token;
+    }
+
+    private Optional<User> findUniqueUserByEmail(String email) {
+        User match = null;
+        for (User u : users.findAll()) {
+            if (u.isAdmin() || u.getMemberId() <= 0) continue;
+            Optional<Member> m = library.findMember(u.getMemberId());
+            if (m.isPresent() && m.get().getEmail() != null && m.get().getEmail().equalsIgnoreCase(email)) {
+                if (match != null) return Optional.empty(); // ambiguous email
+                match = u;
+            }
+        }
+        return Optional.ofNullable(match);
     }
 
     public void logout(String token) {

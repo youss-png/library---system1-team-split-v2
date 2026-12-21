@@ -21,9 +21,10 @@ import java.nio.file.Paths;
  * Data is saved in backend/data/*.tsv so it is still there after you close the program.
  */
 public class Main {
-    private static final int PORT = 8080;
+    private static final int DEFAULT_PORT = 8080;
 
     public static void main(String[] args) throws Exception {
+        int port = readPort();
         Path frontendDir = findFrontendDir();
         // data folder sits next to the "fronted" folder: <project>/backend/data
         Path dataDir = frontendDir != null
@@ -50,10 +51,10 @@ public class Main {
         boolean adminCreated = auth.ensureAdmin(envPassword == null || envPassword.isBlank()
                 ? AuthService.DEFAULT_ADMIN_PASSWORD : envPassword);
 
-        new ApiServer(PORT, service, auth, frontendDir).start();
+        new ApiServer(port, service, auth, frontendDir).start();
 
         System.out.println("Library Management System is running");
-        System.out.println("  Open:  http://localhost:" + PORT);
+        System.out.println("  Open:  http://localhost:" + port);
         System.out.println("  Data:  " + dataDir);
         if (adminCreated) {
             System.out.println("  Admin account created -> username: " + AuthService.ADMIN_USERNAME
@@ -61,6 +62,17 @@ public class Main {
             System.out.println("  Change the admin password after your first login.");
         }
         if (frontendDir == null) System.out.println("  Warning: 'fronted' folder not found, only the API is available.");
+    }
+
+    private static int readPort() {
+        String envPort = System.getenv("PORT");
+        if (envPort == null || envPort.isBlank()) return DEFAULT_PORT;
+        try {
+            int parsed = Integer.parseInt(envPort.trim());
+            return parsed > 0 && parsed <= 65535 ? parsed : DEFAULT_PORT;
+        } catch (NumberFormatException e) {
+            return DEFAULT_PORT;
+        }
     }
 
     /** Looks for the fronted folder whether the program is started from the project root or from backend/. */
