@@ -25,6 +25,7 @@
     const apiConfigNote = $('#api-config-note');
     const apiBaseInput = $('#api-base-input');
     const apiBaseSave = $('#api-base-save');
+    const modeNote = $('#auth-mode-note');
 
     function showApiConfig(message) {
         if (!apiConfig) return;
@@ -37,7 +38,42 @@
         if (apiConfig) apiConfig.hidden = true;
     }
 
+    function renderModeNote() {
+        if (!modeNote) return;
+        if (API.getMode() === 'local') {
+            modeNote.innerHTML = 'Running in browser mode (default admin: <strong>admin</strong> / <strong>admin123</strong>). '
+                + '<button type="button" class="link-btn" id="toggle-server-btn">Connect Java server</button>';
+            modeNote.hidden = false;
+            const btn = $('#toggle-server-btn');
+            if (btn) btn.addEventListener('click', () => {
+                if (apiConfig.hidden) showApiConfig('Enter your hosted Java backend URL (leave empty to stay in browser mode).');
+                else hideApiConfig();
+            });
+        } else if (API.isStaticPagesHost()) {
+            modeNote.textContent = 'Connected to ';
+            const strong = document.createElement('strong');
+            strong.textContent = API.getBase().replace(/\/api$/, '');
+            const sep = document.createTextNode(' · ');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'link-btn';
+            btn.id = 'switch-local-btn';
+            btn.textContent = 'Use browser mode';
+            btn.addEventListener('click', () => {
+                API.setBase('');
+                hideApiConfig();
+                show(okBox, 'Switched to browser mode.');
+                renderModeNote();
+            });
+            modeNote.append(strong, sep, btn);
+            modeNote.hidden = false;
+        } else {
+            modeNote.hidden = true;
+        }
+    }
+
     async function checkSessionAndBackend() {
+        renderModeNote();
         try {
             await API.get('/auth/me');
             hideApiConfig();
@@ -58,6 +94,7 @@
                 return show(errorBox, 'Enter a full URL starting with http:// or https://');
             }
             API.setBase(raw);
+            renderModeNote();
             show(okBox, '');
             try {
                 await API.get('/auth/me');
@@ -69,7 +106,9 @@
                     show(errorBox, err.message);
                 } else {
                     hideApiConfig();
-                    show(okBox, 'Connected to backend at ' + API.getBase() + '. Sign in to continue.');
+                    show(okBox, API.getMode() === 'local'
+                        ? 'Using browser mode. Sign in or create an account.'
+                        : 'Connected to backend at ' + API.getBase() + '. Sign in to continue.');
                 }
             }
         });

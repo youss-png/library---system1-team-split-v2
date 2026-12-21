@@ -6,7 +6,8 @@
 //   If the server answers 401 (not logged in) go to login.html - except for the /auth/ urls.
 //   Also shows a friendly message when the server can't be reached.
 
-/* Talks to the Java backend. Uses same-origin /api by default, or a configured backend URL when hosted separately (e.g. GitHub Pages). */
+/* Talks to the Java backend when served from it or when a backend URL is configured.
+ * On static GitHub Pages without a configured URL, falls back to LocalAPI (localStorage) so the link works immediately. */
 const API = (() => {
     const BASE_KEY = 'libraryApiBase';
     const TOKEN_KEY = 'libraryAuthToken';
@@ -22,7 +23,7 @@ const API = (() => {
         try {
             const param = new URLSearchParams(location.search).get('api');
             if (!param) return null;
-            if (param === 'reset') {
+            if (param === 'reset' || param === 'local') {
                 localStorage.removeItem(BASE_KEY);
                 return null;
             }
@@ -35,10 +36,27 @@ const API = (() => {
         return null;
     }
 
-    let apiBase = readQueryBase()
-        || normalizeBase(window.LIBRARY_API_BASE || (() => {
-            try { return localStorage.getItem(BASE_KEY); } catch (e) { return ''; }
-        })());
+    function readConfiguredBase() {
+        const fromQuery = readQueryBase();
+        if (fromQuery) return fromQuery;
+        if (window.LIBRARY_API_BASE) return normalizeBase(window.LIBRARY_API_BASE);
+        try {
+            const stored = localStorage.getItem(BASE_KEY);
+            if (stored) return normalizeBase(stored);
+        } catch (e) {}
+        return '';
+    }
+
+    let configuredBase = readConfiguredBase();
+    let apiBase = configuredBase || '/api';
+
+    function isStaticPagesHost() {
+        return location.hostname.endsWith('.github.io');
+    }
+
+    function isLocalMode() {
+        return !configuredBase && isStaticPagesHost() && typeof LocalAPI !== 'undefined';
+    }
 
     function getToken() {
         try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; }
@@ -57,11 +75,19 @@ const API = (() => {
         return err;
     }
 
-    function isStaticPagesHost() {
-        return location.hostname.endsWith('.github.io') && apiBase === '/api';
-    }
-
     async function request(method, url, data) {
+        if (isLocalMode()) {
+            try {
+                return await LocalAPI.request(method, url, data);
+            } catch (err) {
+                if (err && err.status === 401 && !url.startsWith('/auth/') && !location.pathname.endsWith('login.html')) {
+                    LocalAPI.clearToken();
+                    location.href = 'login.html';
+                }
+                throw err;
+            }
+        }
+
         const headers = {};
         const token = getToken();
         if (token) headers['Authorization'] = 'Bearer ' + token;
@@ -82,7 +108,7 @@ const API = (() => {
         const isJson = contentType.includes('application/json');
         if (!isJson) {
             if (isStaticPagesHost()) {
-                throw backendError('Backend is not connected. GitHub Pages only hosts static files — enter your Java backend URL or run the app at http://localhost:8080.');
+                throw backendError('Backend server is not responding with JSON. Check the server URL or switch back to GitHub Pages mode.');
             }
             throw backendError("Can't reach the backend API (HTTP " + res.status + "). Make sure the Java server is running and serving /api.");
         }
@@ -109,15 +135,26 @@ const API = (() => {
         put: (url, data) => request('PUT', url, data),
         del: (url) => request('DELETE', url),
         getBase: () => apiBase,
+        getMode: () => (isLocalMode() ? 'local' : 'remote'),
+        isStaticPagesHost,
         setBase: (raw) => {
-            apiBase = normalizeBase(raw);
-            try {
-                if (apiBase === '/api') localStorage.removeItem(BASE_KEY);
-                else localStorage.setItem(BASE_KEY, apiBase);
-            } catch (e) {}
+            const trimmed = String(raw || '').trim();
+            if (!trimmed || trimmed === '/api') {
+                configuredBase = '';
+                apiBase = '/api';
+                try { localStorage.removeItem(BASE_KEY); } catch (e) {}
+            } else {
+                configuredBase = normalizeBase(trimmed);
+                apiBase = configuredBase;
+                try { localStorage.setItem(BASE_KEY, configuredBase); } catch (e) {}
+            }
             setToken('');
+            if (typeof LocalAPI !== 'undefined') LocalAPI.clearToken();
             return apiBase;
         },
-        clearToken: () => setToken(''),
+        clearToken: () => {
+            setToken('');
+            if (typeof LocalAPI !== 'undefined') LocalAPI.clearToken();
+        },
     };
 })();

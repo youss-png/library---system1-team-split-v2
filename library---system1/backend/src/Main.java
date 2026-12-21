@@ -26,10 +26,13 @@ public class Main {
     public static void main(String[] args) throws Exception {
         int port = readPort();
         Path frontendDir = findFrontendDir();
-        // data folder sits next to the "fronted" folder: <project>/backend/data
-        Path dataDir = frontendDir != null
-                ? frontendDir.toAbsolutePath().normalize().getParent().resolve("backend").resolve("data")
-                : Paths.get("data").toAbsolutePath();
+        // data folder sits next to the "fronted" folder: <project>/backend/data (override with LIBRARY_DATA_DIR)
+        String envDataDir = System.getenv("LIBRARY_DATA_DIR");
+        Path dataDir = (envDataDir != null && !envDataDir.isBlank())
+                ? Paths.get(envDataDir.trim()).toAbsolutePath().normalize()
+                : (frontendDir != null
+                    ? frontendDir.toAbsolutePath().normalize().getParent().resolve("backend").resolve("data")
+                    : Paths.get("data").toAbsolutePath());
 
         BookRepository books = new BookRepository(dataDir.resolve("books.tsv"));
         MemberRepository members = new MemberRepository(dataDir.resolve("members.tsv"));

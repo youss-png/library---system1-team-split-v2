@@ -2,11 +2,14 @@
 
 The application source code is in [`library---system1/`](./library---system1/README.md).
 
-## Important: GitHub Pages is not the running application
+## GitHub Pages vs. hosted Java backend
 
-This project has a Java 17 backend that serves the HTML/CSS/JavaScript frontend and provides its API. GitHub Pages only serves static files; it does not run the Java server or the file-based data store. The complete login, books, members, loans and dashboard features must run on a Java-capable host.
+GitHub Pages only serves static files and cannot run Java directly. This repository now supports **both** modes:
 
-See the [application README](./library---system1/README.md) for setup and run instructions.
+1. **GitHub Pages (works immediately):** Opening the GitHub Pages link automatically runs in browser mode using [`docs/js/local-api.js`](./docs/js/local-api.js) (`localStorage` per browser, default admin: `admin` / `admin123`). Sign in, registration, books, members, loans, and dashboard stats all work with no `Request failed` error.
+2. **Real shared Java backend:** Deploy `library---system1/` using [`library---system1/Dockerfile`](./library---system1/Dockerfile) or [`render.yaml`](./render.yaml) (supports `PORT`, `LIBRARY_DATA_DIR`, `LIBRARY_ADMIN_PASSWORD`, and `LIBRARY_ALLOWED_ORIGINS`), then connect it from the login page (`Connect Java server`) or open the Pages URL with `?api=https://your-backend-url`.
+
+See the [application README](./library---system1/README.md) for local Java setup and run instructions.
 
 ## Continuous integration
 
