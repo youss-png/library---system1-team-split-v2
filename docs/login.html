@@ -93,9 +93,16 @@
             </div>
             <p class="form-ok" id="auth-ok" hidden></p>
             <p class="form-error" id="auth-error" hidden></p>
+            <div class="api-config" id="api-config" hidden>
+                <p class="api-config-note" id="api-config-note"></p>
+                <div class="api-config-row" id="api-config-row">
+                    <input id="api-base-input" type="url" placeholder="https://your-backend.onrender.com" autocomplete="url" aria-label="Backend server URL">
+                    <button type="button" class="btn btn-small btn-ghost" id="api-base-save">Connect</button>
+                </div>
+            </div>
             <form id="login-form" novalidate>
                 <div class="form-grid">
-                    <div class="field icon-user"><label for="login-username">Username</label>
+                    <div class="field icon-user"><label for="login-username">Username or email</label>
                         <input id="login-username" name="username" autocomplete="username"></div>
                     <div class="field icon-lock"><label for="login-password">Password</label>
                         <input id="login-password" name="password" type="password" autocomplete="current-password"></div>
@@ -118,9 +125,11 @@
                 </div>
                 <button type="submit" class="btn btn-primary auth-submit">Create account</button>
             </form>
+            <p class="auth-mode-note" id="auth-mode-note" hidden></p>
         </main>
     </div>
 </div>
+<script src="js/local-api.js"></script>
 <script src="js/api.js"></script>
 <script src="js/login.js"></script>
 </body>

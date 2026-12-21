@@ -108,3 +108,47 @@
     .auth-card { animation-delay: .1s; }
 }
 .auth-brand .brand-name br { display: inline; }
+.api-config {
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+}
+.api-config-note {
+    margin: 0 0 8px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: #2a3556;
+}
+.api-config-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.api-config-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 10px;
+    border: 1px solid #c7d2fe;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13px;
+}
+.auth-mode-note {
+    margin: 14px 0 0;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #5b647d;
+}
+.link-btn {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: #4253e6;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: underline;
+}
+.link-btn:hover { color: #2b3ac2; }

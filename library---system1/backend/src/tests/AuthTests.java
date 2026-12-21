@@ -35,6 +35,7 @@ public class AuthTests {
         run("passwords are not stored in plain text", AuthTests::passwordNotPlain);
         run("accounts survive a restart", AuthTests::accountsPersist);
         run("deleting a member removes their login account", AuthTests::deleteMemberRemovesAccount);
+        run("a user can log in with their unique email", AuthTests::loginByEmailWorks);
 
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");
@@ -53,6 +54,14 @@ public class AuthTests {
         c.auth.register("Sara", "", "sara", "secret123");
         String token = c.auth.login("SARA", "secret123");
         check(c.auth.userForToken(token).getUsername().equals("sara"), "token should map to the user");
+    }
+
+    static void loginByEmailWorks() throws Exception {
+        Ctx c = new Ctx(tempDir());
+        c.auth.register("Sara Ahmed", "sara@nu.edu.eg", "sara", "secret123");
+        String token = c.auth.login("SARA@NU.EDU.EG", "secret123");
+        check(c.auth.userForToken(token).getUsername().equals("sara"), "email login should map to user");
+        expectError(() -> c.auth.login("sara@nu.edu.eg", "wrongpass"), "Wrong username or password");
     }
 
     static void wrongLogin() throws Exception {

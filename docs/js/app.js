@@ -74,6 +74,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     UI.$('#change-password').onclick = openChangePassword;
     UI.$('#logout').onclick = async () => {
         await API.post('/auth/logout').catch(() => {});
+        API.clearToken();
         location.href = 'login.html';
     };
     window.addEventListener('hashchange', () => show(location.hash.slice(1)));

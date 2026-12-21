@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: library-management-system
+    runtime: docker
+    rootDir: library---system1
+    plan: free
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: LIBRARY_DATA_DIR
+        value: /app/backend/data
+      - key: LIBRARY_ALLOWED_ORIGINS
+        value: https://youss-png.github.io
+      - key: LIBRARY_ADMIN_PASSWORD
+        generateValue: false
+        sync: false

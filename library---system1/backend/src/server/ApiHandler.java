@@ -32,6 +32,7 @@ import java.util.*;
  */
 public class ApiHandler implements HttpHandler {
     private static final String COOKIE_NAME = "session";
+    private static final Set<String> ALLOWED_ORIGINS = readAllowedOrigins();
 
     private final LibraryService service;
     private final AuthService auth;
@@ -43,8 +44,14 @@ public class ApiHandler implements HttpHandler {
 
     @Override
     public void handle(HttpExchange ex) throws IOException {
+        applyCors(ex);
+        String method = ex.getRequestMethod();
+        if (method.equalsIgnoreCase("OPTIONS")) {
+            ex.sendResponseHeaders(204, -1);
+            ex.close();
+            return;
+        }
         try {
-            String method = ex.getRequestMethod();
             String path = ex.getRequestURI().getPath().substring("/api".length());
             String[] seg = Arrays.stream(path.split("/")).filter(s -> !s.isEmpty()).toArray(String[]::new);
 
@@ -52,7 +59,7 @@ public class ApiHandler implements HttpHandler {
             parseForm(ex.getRequestURI().getRawQuery(), params);
             parseForm(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8), params);
 
-            String token = readCookie(ex);
+            String token = readToken(ex);
             User user = auth.userForToken(token);
 
             String json;
@@ -80,7 +87,8 @@ public class ApiHandler implements HttpHandler {
         if (action.equals("login") && post) {
             String newToken = auth.login(text(p, "username"), p.get("password"));
             ex.getResponseHeaders().add("Set-Cookie", COOKIE_NAME + "=" + newToken + "; Path=/; HttpOnly; SameSite=Lax");
-            return JsonViews.user(auth.userForToken(newToken), service);
+            String userJson = JsonViews.user(auth.userForToken(newToken), service);
+            return userJson.substring(0, userJson.length() - 1) + ",\"token\":" + Json.str(newToken) + "}";
         }
         if (action.equals("register") && post) {
             auth.register(text(p, "fullName"), text(p, "email"), text(p, "username"), p.get("password"));
@@ -186,6 +194,15 @@ public class ApiHandler implements HttpHandler {
 
     // ---------- Helpers ----------
 
+    private static String readToken(HttpExchange ex) {
+        String authHeader = ex.getRequestHeaders().getFirst("Authorization");
+        if (authHeader != null && authHeader.regionMatches(true, 0, "Bearer ", 0, 7)) {
+            String token = authHeader.substring(7).trim();
+            if (!token.isEmpty()) return token;
+        }
+        return readCookie(ex);
+    }
+
     private static String readCookie(HttpExchange ex) {
         String header = ex.getRequestHeaders().getFirst("Cookie");
         if (header == null) return null;
@@ -194,6 +211,40 @@ public class ApiHandler implements HttpHandler {
             if (kv.length == 2 && kv[0].equals(COOKIE_NAME)) return kv[1];
         }
         return null;
+    }
+
+    private static Set<String> readAllowedOrigins() {
+        String env = System.getenv("LIBRARY_ALLOWED_ORIGINS");
+        if (env == null || env.isBlank()) return Set.of();
+        Set<String> set = new HashSet<>();
+        for (String origin : env.split(",")) {
+            String trimmed = origin.trim();
+            if (!trimmed.isEmpty()) set.add(trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed);
+        }
+        return set;
+    }
+
+    private static boolean isAllowedOrigin(String origin) {
+        if (origin == null || origin.isBlank()) return false;
+        String clean = origin.endsWith("/") ? origin.substring(0, origin.length() - 1) : origin;
+        if (ALLOWED_ORIGINS.contains("*") || ALLOWED_ORIGINS.contains(clean)) return true;
+        if (!ALLOWED_ORIGINS.isEmpty()) return false;
+        // Default: allow GitHub Pages for this repo and local dev servers
+        return clean.equals("https://youss-png.github.io")
+                || clean.startsWith("http://localhost:")
+                || clean.startsWith("http://127.0.0.1:")
+                || clean.equals("http://localhost")
+                || clean.equals("http://127.0.0.1");
+    }
+
+    private static void applyCors(HttpExchange ex) {
+        String origin = ex.getRequestHeaders().getFirst("Origin");
+        if (!isAllowedOrigin(origin)) return;
+        ex.getResponseHeaders().set("Access-Control-Allow-Origin", origin);
+        ex.getResponseHeaders().set("Vary", "Origin");
+        ex.getResponseHeaders().set("Access-Control-Allow-Credentials", "true");
+        ex.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+        ex.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type, Authorization");
     }
 
     private static String text(Map<String, String> p, String key) {

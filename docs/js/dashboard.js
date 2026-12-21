@@ -21,7 +21,7 @@ const DashboardView = {
             ['Overdue', stats.overdue, stats.overdue ? 'need to be returned' : 'nothing late'],
             ['Members', stats.members, 'registered readers'],
         ].map(([label, value, note], i) => `
-            <div class="stat ${i === 3 && stats.overdue ? 'stat-alert' : ''}">
+            <div class="stat ${i === 4 && stats.overdue ? 'stat-alert' : ''}">
                 <span class="stat-value">${value}</span>
                 <span class="stat-label">${label}</span>
                 <span class="stat-note">${note}</span>
