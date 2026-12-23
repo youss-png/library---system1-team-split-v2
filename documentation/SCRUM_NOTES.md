@@ -92,103 +92,15 @@ This document tracks the project's Agile Milestones, Sprint summaries, backlog c
 
 ---
 
+## 6. Scrum Meeting Notes Template (Fill in by Team)
 
----
-
-## 7. Team Contribution Summary (GitHub Issues & Branches)
-
-Counts below are based on the repository's GitHub Issues and the branch names currently present on GitHub. Issue counts are based on issue assignees. Branch ownership is mapped from the feature/fix branch names and the corresponding task/PR history; `main` is excluded because it is the shared integration branch.
-
-| Team Member | GitHub Username | Assigned Issues | Feature/Work Branches |
-|---|---|---:|---:|
-| Youssef Tarek (Team Lead) | `youss-png` | 5 | 10 |
-| Nada Mansour | `mansournada090` | 4 | 2 |
-| Hassan Goda | `hassangoda-rgb7` | 4 | 2 |
-| Fares Mohamed | `faresmohd80` | 4 | 2 |
-| beso131 | `beso131` | 4 | 4 |
-| **Total** | | **21** | **20** |
-
-### Issue Breakdown by Member
-
-- **Youssef Tarek — 5 issues:** `#1`, `#3`, `#22`, `#31`, `#32` (login/register, loans frontend, dashboard statistics, reports).
-- **Nada Mansour — 4 issues:** `#2`, `#19`, `#25`, `#26` (books page, book management, search and availability).
-- **Hassan Goda — 4 issues:** `#5`, `#21`, `#29`, `#30` (dashboard frontend, borrowing, returning and overdue loans).
-- **Fares Mohamed — 4 issues:** `#4`, `#18`, `#23`, `#24` (application shell/API helper and authentication).
-- **beso131 — 4 issues:** `#6`, `#20`, `#27`, `#28` (global styling/UI helpers and member management).
-
-### Branch Breakdown by Member
-
-- **Youssef Tarek — 10 branches:** `docs/phase2-complete-docs-tests-ci`, `docs/uml-usecase-and-class-only`, `feature/api-exception`, `feature/dashboard-statistics`, `feature/loans`, `feature/login-register`, `fix/dashboard-returned-loans`, `fix/deployment-docs-and-ci`, `fix/github-pages-docs-source`, `fix/login-backend-connection`.
-- **Nada Mansour — 2 branches:** `feature/Book`, `feature/books-page`.
-- **Hassan Goda — 2 branches:** `feature/dashboard-page`, `feature/loans-hassan`.
-- **Fares Mohamed — 2 branches:** `feature/authentication`, `feature/frontend-app-shell-api`.
-- **beso131 — 4 branches:** `feature/global-styling-ui-helpers`, `feature/member-management`, `members`, `style/ui`.
-
-> Branch attribution is an administrative mapping from branch names and task/PR history, not proof that every commit on a branch was authored by the assigned member. The shared `main` branch is not counted for any individual.
-
----
-
-## 8. Scrum Meeting — December 1, 2026
-
-- **Date:** Tuesday, December 1, 2026
-- **Time:** 3:30 (as recorded by the team; AM/PM was not specified)
-- **Project:** Library Management System
-- **Attendees:** Youssef Tarek, Nada Mansour, Hassan Goda, Fares Mohamed, and beso131
-- **Meeting goal:** Review the frontend progress, discuss the project structure, and assign backend responsibilities.
-
-### Progress Reviewed
-
-- Youssef Tarek: GitHub project setup, Login and Register pages, and Loans page.
-- Nada Mansour: Books management page.
-- Hassan Goda: Dashboard page.
-- Fares Mohamed: Application shell and frontend API helper.
-- beso131: Global CSS styling, reusable UI helpers, and Members page.
-
-### Backend Responsibilities Agreed
-
-- Youssef Tarek: Backend core, dashboard statistics and reports, and API error handling.
-- Nada Mansour: Book model/repository, searching, and available-copy handling.
-- Hassan Goda: Loan operations (borrow, return, overdue handling) and tests.
-- Fares Mohamed: Registration, login, logout, and password hashing.
-- beso131: Member model/repository and add, edit, and delete operations.
-
----
-
-## 9. Problems, Resolutions & Retrospective
-
-The following entries describe technical challenges evidenced by the repository's implementation and later fixes. They are written as project retrospective items; they should not be interpreted as a verbatim record of what each member said during the December 1 meeting.
-
-| Member / Area | Problem or challenge | Resolution / How it was handled |
-|---|---|---|
-| **Youssef — Backend core, dashboard and delivery** | Dashboard statistics needed to distinguish active, returned and overdue loans. The returned-loan count was missing from the dashboard output, and the statistic-card highlight could point to the wrong card. | Added the returned-loan statistic and a service test, then corrected the dashboard highlight mapping. API exception handling was also centralized so invalid requests return consistent errors. |
-| **Nada — Books** | Book operations needed consistent validation and availability handling so that search results and available-copy counts remained correct after book changes. | Kept book data operations in the model/repository/service layers, added validation and search/availability handling, and covered book operations with automated service tests. |
-| **Hassan — Loans** | Borrowing and returning affect both loan records and available book copies. Incorrect handling could allow unavailable copies to be borrowed or leave overdue/returned states inconsistent. | Implemented loan rules for availability, due dates, return updates and overdue detection, and added service tests for borrowing, returning and overdue scenarios. |
-| **Fares — Authentication** | Login and registration required secure password storage and consistent authentication between the browser frontend and Java backend. Cross-origin requests and authorization headers also needed to work when frontend and backend were hosted separately. | Used PBKDF2 password hashing, authentication tests, CORS/preflight support and Bearer-token authorization alongside cookie authentication; login error handling was improved for frontend deployment modes. |
-| **beso131 — Members and UI** | Member data needed validation and consistent persistence. Deleting a member who still had an active loan could also leave related loan data inconsistent. | Added member validation and repository operations, and expanded service tests to cover member CRUD and the active-loan deletion case. Shared UI helpers and styling were used to keep forms and feedback consistent across pages. |
-
-### Cross-Team / Integration Issues
-
-1. **GitHub Actions workflow was not being discovered:** the Java workflow was nested under the application folder instead of the repository-root `.github/workflows` directory. It was moved to the root so GitHub Actions could run Java compilation, tests and the HTTP smoke test.
-2. **GitHub Pages build could not find its configured source:** the workflow expected a root `docs/` directory, but it was missing. The frontend files were published/synchronized into `docs/` and the Pages source was restored.
-3. **Frontend/backend connection failed in hosted mode:** GitHub Pages can serve static frontend files but cannot run the Java backend. A browser-side `LocalAPI` mode was added for standalone Pages use, while separate backend hosting was supported through a configurable API URL, CORS and Bearer-token authentication.
-4. **Team contribution attribution needed clarification:** some pull requests were opened under the repository owner's GitHub account even when the issue was assigned to another teammate. The team should align Git author identity and use individual accounts/branches where possible so contribution history is easier to verify.
-
-### Lessons Learned
-
-- Create branches from the correct base and use a Pull Request to merge completed work into `main`.
-- Keep frontend hosting and Java backend hosting responsibilities clear.
-- Add tests for business rules and integration behavior, not only UI rendering.
-- Put GitHub Actions workflows in the repository-root `.github/workflows` directory.
-- Verify issue assignees, branch names, commit authors and PR ownership before final evaluation.
-
----
-
-## 10. Follow-up Actions
-
-| Action | Owner | Expected outcome |
-|---|---|---|
-| Verify branch and commit attribution for each member | All members | GitHub history clearly reflects individual work |
-| Confirm the final issue/branch counts before submission | Team Lead | Scrum report matches the latest repository state |
-| Demonstrate each assigned module and its tests | All members | Every member can explain their contribution |
-| Confirm whether a separately hosted Java backend is required for evaluation | Team Lead | Deployment plan matches evaluation requirements |
-
+### Meeting Entry
+- **Date:** YYYY-MM-DD
+- **Sprint / Milestone:** Sprint X
+- **Attendees:** `[Names]`
+- **Progress since last meeting:**
+  - Member: ...
+- **Blockers:**
+  - None / ...
+- **Next actions & owners:**
+  - Task — Owner — Target date
